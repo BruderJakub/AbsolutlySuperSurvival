@@ -31,8 +31,8 @@ db.serialize(() => {
         'id INTEGER PRIMARY KEY AUTOINCREMENT, ' +
         'slot INTEGER NOT NULL UNIQUE CHECK (slot BETWEEN 1 AND 3), ' +
         'name TEXT NOT NULL, ' +
-        'level INTEGER NOT NULL, ' +
-        'money INTEGER NOT NULL' +
+        'level INTEGER NOT NULL CHECK (level > 0), ' +
+        'money INTEGER NOT NULL CHECK (money >= 0)' +
         ')'
     );
 
@@ -50,8 +50,8 @@ db.serialize(() => {
         'CREATE TABLE IF NOT EXISTS profile_character (' +
         'character_id INTEGER NOT NULL, ' +
         'profile_id INTEGER NOT NULL, ' +
-        'unlocked INTEGER NOT NULL, ' +
-        'level INTEGER NOT NULL, ' +
+        'unlocked INTEGER NOT NULL CHECK (unlocked IN (0, 1)), ' +
+        'level INTEGER NOT NULL CHECK (level > 0), ' +
         'PRIMARY KEY (character_id, profile_id), ' +
         'FOREIGN KEY (character_id) REFERENCES character(id), ' +
         'FOREIGN KEY (profile_id) REFERENCES profile(id) ON DELETE CASCADE' +
