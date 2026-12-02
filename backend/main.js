@@ -3,9 +3,11 @@ const path = require('path');
 const database = require('./database');
 const {
   GameError,
-  openChest,
-  requireNonNegativeInteger,
-  requirePositiveInteger
+  completeStage,
+  requirePositiveInteger,
+  selectCharacter,
+  unlockCharacter,
+  upgradeCharacter
 } = require('./game');
 
 const app = express();
@@ -22,7 +24,7 @@ function getID(value, fieldName) {
 
 function getProfileIDFromRequest(req) {
   return getID(
-    req.query.profileID || req.body.profileID,
+    req.query.profileID || (req.body || {}).profileID,
     'Profile ID'
   );
 }
@@ -59,6 +61,11 @@ function formatStages(rows) {
         amount: row.amount
       });
     }
+
+    if (row.stage_unlocked !== undefined && row.stage_unlocked !== null) {
+      stage.unlocked = Boolean(row.stage_unlocked);
+      stage.completed = Boolean(row.stage_completed);
+    }
   });
 
   return stages;
@@ -91,6 +98,26 @@ app.get('/profile/:profileID', async (req, res) => {
       return res.status(error.statusCode).json({ error: error.message });
     }
     sendDatabaseError(res, error, 'Failed to load profile');
+  }
+});
+
+// Fetch stage completion and unlock status for one profile.
+app.get('/profile/:profileID/stage', async (req, res) => {
+  try {
+    const profileID = getID(req.params.profileID, 'Profile ID');
+    const profile = await database.getProfile(profileID);
+
+    if (!profile) {
+      return res.status(404).json({ error: 'Profile not found' });
+    }
+
+    const rows = await database.getProfileStages(profileID);
+    res.json(formatStages(rows));
+  } catch (error) {
+    if (error instanceof GameError) {
+      return res.status(error.statusCode).json({ error: error.message });
+    }
+    sendDatabaseError(res, error, 'Failed to fetch profile stages');
   }
 });
 
@@ -137,18 +164,13 @@ app.get('/character/:profileID', async (req, res) => {
   }
 });
 
-// Unlock a character for a profile. Repeating this request is safe and idempotent.
+// Unlock a character by spending the profile's money.
 app.patch('/character/:characterID/unlock', async (req, res) => {
   try {
     const characterID = getID(req.params.characterID, 'Character ID');
     const profileID = getProfileIDFromRequest(req);
-    const result = await database.unlockCharacter(characterID, profileID);
-
-    if (result.changes === 0) {
-      return res.status(404).json({ error: 'Character not found for this profile' });
-    }
-
-    res.json({ message: 'Character unlocked successfully' });
+    const result = await unlockCharacter(database, characterID, profileID);
+    res.json({ message: 'Character unlocked successfully', ...result });
   } catch (error) {
     if (error instanceof GameError) {
       return res.status(error.statusCode).json({ error: error.message });
@@ -157,19 +179,28 @@ app.patch('/character/:characterID/unlock', async (req, res) => {
   }
 });
 
-// Update a character level for a profile.
+// Select an unlocked character for stage runs.
+app.patch('/profile/:profileID/character/:characterID/select', async (req, res) => {
+  try {
+    const profileID = getID(req.params.profileID, 'Profile ID');
+    const characterID = getID(req.params.characterID, 'Character ID');
+    await selectCharacter(database, characterID, profileID);
+    res.json({ message: 'Character selected successfully', characterID });
+  } catch (error) {
+    if (error instanceof GameError) {
+      return res.status(error.statusCode).json({ error: error.message });
+    }
+    sendDatabaseError(res, error, 'Failed to select character');
+  }
+});
+
+// Each level-up increases the character by one level and charges its upgrade cost.
 app.patch('/character/:characterID/level', async (req, res) => {
   try {
     const characterID = getID(req.params.characterID, 'Character ID');
     const profileID = getProfileIDFromRequest(req);
-    const level = requirePositiveInteger(req.body.level, 'Level');
-    const result = await database.updateCharacterLevel(characterID, profileID, level);
-
-    if (result.changes === 0) {
-      return res.status(404).json({ error: 'Character not found for this profile' });
-    }
-
-    res.json({ message: 'Character level updated successfully' });
+    const result = await upgradeCharacter(database, characterID, profileID);
+    res.json({ message: 'Character upgraded successfully', ...result });
   } catch (error) {
     if (error instanceof GameError) {
       return res.status(error.statusCode).json({ error: error.message });
@@ -178,58 +209,13 @@ app.patch('/character/:characterID/level', async (req, res) => {
   }
 });
 
-// Update a profile level.
-app.patch('/profile/:profileID/level', async (req, res) => {
-  try {
-    const profileID = getID(req.params.profileID, 'Profile ID');
-    const level = requirePositiveInteger(req.body.level, 'Level');
-    const result = await database.updateProfileLevel(profileID, level);
-
-    if (result.changes === 0) {
-      return res.status(404).json({ error: 'Profile not found' });
-    }
-
-    res.json({ message: 'Profile level updated successfully' });
-  } catch (error) {
-    if (error instanceof GameError) {
-      return res.status(error.statusCode).json({ error: error.message });
-    }
-    sendDatabaseError(res, error, 'Failed to update profile level');
-  }
+// Profile levels and money are awarded by the game and cannot be set by clients.
+app.patch('/profile/:profileID/level', (req, res) => {
+  res.status(405).json({ error: 'Profile levels are earned by completing stages' });
 });
 
-// Update a profile money total.
-app.patch('/profile/:profileID/money', async (req, res) => {
-  try {
-    const profileID = getID(req.params.profileID, 'Profile ID');
-    const money = requireNonNegativeInteger(req.body.money, 'Money');
-    const result = await database.updateProfileMoney(profileID, money);
-
-    if (result.changes === 0) {
-      return res.status(404).json({ error: 'Profile not found' });
-    }
-
-    res.json({ message: 'Profile money updated successfully' });
-  } catch (error) {
-    if (error instanceof GameError) {
-      return res.status(error.statusCode).json({ error: error.message });
-    }
-    sendDatabaseError(res, error, 'Failed to update profile money');
-  }
-});
-
-// Open a chest and add a level-based random reward to the profile.
-app.post('/profile/:profileID/chest', async (req, res) => {
-  try {
-    const profileID = getID(req.params.profileID, 'Profile ID');
-    const reward = await openChest(database, profileID);
-    res.json({ reward, message: 'Chest opened successfully' });
-  } catch (error) {
-    if (error instanceof GameError) {
-      return res.status(error.statusCode).json({ error: error.message });
-    }
-    sendDatabaseError(res, error, 'Failed to open chest');
-  }
+app.patch('/profile/:profileID/money', (req, res) => {
+  res.status(405).json({ error: 'Money is earned by completing stages' });
 });
 
 // Fetch all stages with their enemies.
@@ -239,6 +225,26 @@ app.get('/stage', async (req, res) => {
     res.json(formatStages(rows));
   } catch (error) {
     sendDatabaseError(res, error, 'Failed to fetch stages');
+  }
+});
+
+// Award progress only after the client reports defeating the full stage enemy count.
+app.post('/profile/:profileID/stage/:stageID/complete', async (req, res) => {
+  try {
+    const profileID = getID(req.params.profileID, 'Profile ID');
+    const stageID = getID(req.params.stageID, 'Stage ID');
+    const result = await completeStage(
+      database,
+      stageID,
+      profileID,
+      (req.body || {}).kills
+    );
+    res.json({ message: 'Stage completed successfully', ...result });
+  } catch (error) {
+    if (error instanceof GameError) {
+      return res.status(error.statusCode).json({ error: error.message });
+    }
+    sendDatabaseError(res, error, 'Failed to complete stage');
   }
 });
 
