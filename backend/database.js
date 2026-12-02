@@ -1,8 +1,10 @@
 const path = require('path');
+const { AsyncLocalStorage } = require('async_hooks');
 const sqlite3 = require('sqlite3').verbose();
 
 // Keep one database connection open so all API requests use the same SQLite database.
-const databasePath = path.join(__dirname, '..', 'db', 'db.sqlite');
+const databasePath = process.env.GAME_DATABASE_PATH ||
+  path.join(__dirname, '..', 'db', 'db.sqlite');
 const db = new sqlite3.Database(databasePath, (error) => {
   if (error) {
     console.error('Error opening database:', error.message);
@@ -10,9 +12,11 @@ const db = new sqlite3.Database(databasePath, (error) => {
 });
 
 db.run('PRAGMA foreign_keys = ON');
+const transactionContext = new AsyncLocalStorage();
+let transactionQueue = Promise.resolve();
 
 // Promise wrappers keep SQLite callbacks out of the route and game code.
-function all(sql, parameters = []) {
+function rawAll(sql, parameters = []) {
   return new Promise((resolve, reject) => {
     db.all(sql, parameters, (error, rows) => {
       if (error) {
@@ -24,7 +28,7 @@ function all(sql, parameters = []) {
   });
 }
 
-function get(sql, parameters = []) {
+function rawGet(sql, parameters = []) {
   return new Promise((resolve, reject) => {
     db.get(sql, parameters, (error, row) => {
       if (error) {
@@ -36,7 +40,7 @@ function get(sql, parameters = []) {
   });
 }
 
-function run(sql, parameters = []) {
+function rawRun(sql, parameters = []) {
   return new Promise((resolve, reject) => {
     db.run(sql, parameters, function handleResult(error) {
       if (error) {
@@ -51,22 +55,78 @@ function run(sql, parameters = []) {
   });
 }
 
+// Existing databases are upgraded without recreating tables or losing progress.
+const schemaReady = rawAll('PRAGMA table_info(profile_character)')
+  .then((columns) => {
+    if (columns.some((column) => column.name === 'selected')) {
+      return undefined;
+    }
+
+    return rawRun(
+      'ALTER TABLE profile_character ADD COLUMN selected INTEGER NOT NULL ' +
+      'DEFAULT 0 CHECK (selected IN (0, 1))'
+    );
+  })
+  .then(() => rawRun(
+    'UPDATE profile_character SET selected = 1 ' +
+    'WHERE unlocked = 1 ' +
+    'AND character_id = (' +
+    'SELECT MIN(candidate.character_id) FROM profile_character candidate ' +
+    'WHERE candidate.profile_id = profile_character.profile_id AND candidate.unlocked = 1' +
+    ') ' +
+    'AND profile_id IN (' +
+    'SELECT profile_id FROM profile_character GROUP BY profile_id HAVING SUM(selected) = 0' +
+    ')'
+  ));
+
+function executeOutsideTransaction(operation) {
+  return schemaReady.then(() => {
+    if (transactionContext.getStore()) {
+      return operation();
+    }
+    return transactionQueue.then(operation);
+  });
+}
+
+function all(sql, parameters = []) {
+  return executeOutsideTransaction(() => rawAll(sql, parameters));
+}
+
+function get(sql, parameters = []) {
+  return executeOutsideTransaction(() => rawGet(sql, parameters));
+}
+
+function run(sql, parameters = []) {
+  return executeOutsideTransaction(() => rawRun(sql, parameters));
+}
+
 // Run multiple database operations as one atomic operation.
 async function transaction(callback) {
-  await run('BEGIN IMMEDIATE TRANSACTION');
+  const pending = transactionQueue.then(async () => {
+    await schemaReady;
+    return transactionContext.run(true, async () => {
+      await rawRun('BEGIN IMMEDIATE TRANSACTION');
 
-  try {
-    const result = await callback();
-    await run('COMMIT');
-    return result;
-  } catch (error) {
-    try {
-      await run('ROLLBACK');
-    } catch (rollbackError) {
-      console.error('Failed to roll back database transaction:', rollbackError.message);
-    }
-    throw error;
-  }
+      try {
+        const result = await callback();
+        await rawRun('COMMIT');
+        return result;
+      } catch (error) {
+        try {
+          await rawRun('ROLLBACK');
+        } catch (rollbackError) {
+          console.error('Failed to roll back database transaction:', rollbackError.message);
+        }
+        throw error;
+      }
+    });
+  });
+
+  transactionQueue = pending.then(
+    () => undefined,
+    () => undefined
+  );
+  return pending;
 }
 
 // Profile queries.
@@ -95,11 +155,12 @@ function getProfileField(profileID, field) {
   );
 }
 
-// Character queries and updates.
+// Character queries.
 function getCharacters(profileID) {
   return all(
     'SELECT character.id, character.picture, character.name, ' +
-    'profile_character.level, profile_character.unlocked ' +
+    'profile_character.level, profile_character.unlocked, profile_character.selected, ' +
+    'character.id * 100 AS unlock_cost, profile_character.level * 100 AS upgrade_cost ' +
     'FROM character ' +
     'JOIN profile_character ON profile_character.character_id = character.id ' +
     'WHERE profile_character.profile_id = ? ' +
@@ -108,34 +169,20 @@ function getCharacters(profileID) {
   );
 }
 
-function unlockCharacter(characterID, profileID) {
-  return run(
-    'UPDATE profile_character SET unlocked = 1 ' +
-    'WHERE character_id = ? AND profile_id = ?',
-    [characterID, profileID]
-  );
-}
-
-// Profile updates.
-function updateCharacterLevel(characterID, profileID, level) {
-  return run(
-    'UPDATE profile_character SET level = ? ' +
-    'WHERE character_id = ? AND profile_id = ?',
-    [level, characterID, profileID]
-  );
-}
-
-function updateProfileLevel(profileID, level) {
-  return run(
-    'UPDATE profile SET level = ? WHERE id = ?',
-    [level, profileID]
-  );
-}
-
-function updateProfileMoney(profileID, money) {
-  return run(
-    'UPDATE profile SET money = ? WHERE id = ?',
-    [money, profileID]
+function getProfileStages(profileID) {
+  return all(
+    'SELECT stage.id AS stage_id, stage.stage_number, stage.name AS stage_name, ' +
+    'profile_stage.unlocked AS stage_unlocked, profile_stage.completed AS stage_completed, ' +
+    'enemy_type.id AS enemy_type_id, enemy_type.name AS enemy_name, ' +
+    'enemy_type.picture, enemy_type.health, enemy_type.damage, enemy_type.defence, ' +
+    'stage_enemy.amount ' +
+    'FROM stage ' +
+    'LEFT JOIN profile_stage ON profile_stage.stage_id = stage.id ' +
+    'AND profile_stage.profile_id = ? ' +
+    'LEFT JOIN stage_enemy ON stage_enemy.stage_id = stage.id ' +
+    'LEFT JOIN enemy_type ON enemy_type.id = stage_enemy.enemy_type_id ' +
+    'ORDER BY stage.stage_number, enemy_type.id',
+    [profileID]
   );
 }
 
@@ -163,16 +210,10 @@ function getStages(stageID) {
   );
 }
 
-// Add a reward to a profile after a successful game action.
-function addMoney(profileID, reward) {
-  return run(
-    'UPDATE profile SET money = money + ? WHERE id = ?',
-    [reward, profileID]
-  );
-}
-
 // Close the shared connection when the server shuts down.
-function close() {
+async function close() {
+  await schemaReady;
+  await transactionQueue;
   return new Promise((resolve, reject) => {
     db.close((error) => {
       if (error) {
@@ -185,18 +226,15 @@ function close() {
 }
 
 module.exports = {
-  addMoney,
+  all,
   close,
   get,
   getCharacters,
   getProfile,
   getProfileField,
   getProfiles,
+  getProfileStages,
   getStages,
   run,
-  transaction,
-  updateCharacterLevel,
-  updateProfileLevel,
-  updateProfileMoney,
-  unlockCharacter
+  transaction
 };

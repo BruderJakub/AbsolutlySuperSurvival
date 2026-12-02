@@ -46,12 +46,14 @@ db.serialize(() => {
         ')'
     );
 
+    // PROFILE CHARACTER
     db.run(
         'CREATE TABLE IF NOT EXISTS profile_character (' +
         'character_id INTEGER NOT NULL, ' +
         'profile_id INTEGER NOT NULL, ' +
         'unlocked INTEGER NOT NULL CHECK (unlocked IN (0, 1)), ' +
         'level INTEGER NOT NULL CHECK (level > 0), ' +
+        'selected INTEGER NOT NULL DEFAULT 0 CHECK (selected IN (0, 1)), ' +
         'PRIMARY KEY (character_id, profile_id), ' +
         'FOREIGN KEY (character_id) REFERENCES character(id), ' +
         'FOREIGN KEY (profile_id) REFERENCES profile(id) ON DELETE CASCADE' +
@@ -146,8 +148,9 @@ db.serialize(() => {
     });
 
     db.run(
-        'INSERT INTO profile_character (character_id, profile_id, unlocked, level) ' +
-        'SELECT character.id, profile.id, CASE WHEN character.id = 1 THEN 1 ELSE 0 END, 1 ' +
+        'INSERT INTO profile_character (character_id, profile_id, unlocked, level, selected) ' +
+        'SELECT character.id, profile.id, CASE WHEN character.id = 1 THEN 1 ELSE 0 END, 1, ' +
+        'CASE WHEN character.id = 1 THEN 1 ELSE 0 END ' +
         'FROM character CROSS JOIN profile'
     );
 
