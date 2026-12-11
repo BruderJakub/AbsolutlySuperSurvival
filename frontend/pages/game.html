@@ -8,26 +8,38 @@
 <body>
     <header>
         <nav>
-                <Button onClick="window.location.href='../index.html'">Home</Button>
-                <Button onClick="window.location.href='./profile.html'">Change Profile</Button>
-                <Button onClick="window.location.href='./options.html'">Options</Button>
+            <button type="button" onclick="window.location.href='../index.html'">Home</button>
+            <button type="button" onclick="window.location.href='./profile.html'">Change Profile</button>
+            <button type="button" onclick="window.location.href='./options.html'">Options</button>
         </nav>
-            <h1>Game Page</h1>
-            <p>Welcome to the Game Page</p>
-            <p id="profile-data"></p>
-            <p id="selectedProfileId"></p>
-            <img src="../assets/profile1.png" alt="Profile Image" width="100" height="100">
-        </nav>
+        <h1>Absolutly Super Survival</h1>
     </header>
     <main>
-        <section>
-            <h2>Game Section</h2>
-            <p>This is the game section.</p>
+        <p id="status" role="status" aria-live="polite"></p>
+        <section aria-labelledby="profile-heading">
+            <h2 id="profile-heading">Profile</h2>
+            <p id="profileName"></p>
+            <p id="profileLevel"></p>
+            <p id="profileMoney"></p>
+            <p>Slot: <span id="profileSlot"></span></p>
+        </section>
+        <section aria-labelledby="characters-heading">
+            <h2 id="characters-heading">Characters</h2>
+            <div id="character-buttons"></div>
+        </section>
+        <section aria-labelledby="stages-heading">
+            <h2 id="stages-heading">Stages</h2>
+            <div id="stage-buttons"></div>
+        </section>
+        <section aria-labelledby="battle-heading">
+            <h2 id="battle-heading">Combat demo</h2>
+            <p>Choose a stage, then use the button to simulate defeating each mob.</p>
+            <div id="battle"></div>
         </section>
     </main>
     <footer>
-        <p>&copy; 2026 ...</p>
+        <p>Game progress is saved to the selected profile.</p>
     </footer>
+    <script src="./game.js"></script>
 </body>
-<script src="./game.js"></script>
 </html>
