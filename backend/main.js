@@ -3,6 +3,7 @@ const path = require('path');
 const database = require('./database');
 const {
   GameError,
+  characterStats,
   completeStage,
   requirePositiveInteger,
   selectCharacter,
@@ -58,6 +59,7 @@ function formatStages(rows) {
         health: row.health,
         damage: row.damage,
         defence: row.defence,
+        speed: row.speed,
         amount: row.amount
       });
     }
@@ -155,7 +157,14 @@ app.get('/character/:profileID', async (req, res) => {
     }
 
     const characters = await database.getCharacters(profileID);
-    res.json({ character: characters });
+    // stats = values at the current level, nextStats = values after one upgrade.
+    res.json({
+      character: characters.map((character) => ({
+        ...character,
+        stats: characterStats(character, character.level),
+        nextStats: characterStats(character, character.level + 1)
+      }))
+    });
   } catch (error) {
     if (error instanceof GameError) {
       return res.status(error.statusCode).json({ error: error.message });

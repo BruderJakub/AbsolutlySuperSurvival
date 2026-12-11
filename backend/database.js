@@ -55,18 +55,54 @@ function rawRun(sql, parameters = []) {
   });
 }
 
-// Existing databases are upgraded without recreating tables or losing progress.
-const schemaReady = rawAll('PRAGMA table_info(profile_character)')
-  .then((columns) => {
-    if (columns.some((column) => column.name === 'selected')) {
-      return undefined;
-    }
+// Adds a column to an existing table when an older database does not have it yet.
+async function addColumnIfMissing(table, column, definition) {
+  const columns = await rawAll(`PRAGMA table_info(${table})`);
+  if (columns.some((existing) => existing.name === column)) {
+    return false;
+  }
+  await rawRun(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+  return true;
+}
 
-    return rawRun(
-      'ALTER TABLE profile_character ADD COLUMN selected INTEGER NOT NULL ' +
-      'DEFAULT 0 CHECK (selected IN (0, 1))'
+// Older databases still have the placeholder characters "example", "example2"...
+// Turn them into the real heroes. Levels, unlocks and money are kept.
+const HEROES = [
+  // [id, picture, name, health, damage, defence, speed]
+  [1, 'Johnrod', 'John Rod', 120, 30, 5, 150],
+  [2, 'Kate', 'Kate Blade', 90, 38, 3, 185],
+  [3, 'Bruno', 'Big Bruno', 200, 26, 12, 115],
+  [4, 'Zip', 'Zip Zap', 80, 55, 2, 165]
+];
+
+async function upgradePlaceholderCharacters() {
+  for (const [id, picture, name, health, damage, defence, speed] of HEROES) {
+    await rawRun(
+      'UPDATE character SET picture = ?, name = ?, health = ?, damage = ?, defence = ?, speed = ? ' +
+      "WHERE id = ? AND picture LIKE 'example%'",
+      [picture, name, health, damage, defence, speed, id]
     );
-  })
+  }
+}
+
+// Existing databases are upgraded without recreating tables or losing progress.
+const schemaReady = addColumnIfMissing(
+  'profile_character',
+  'selected',
+  'INTEGER NOT NULL DEFAULT 0 CHECK (selected IN (0, 1))'
+)
+  // Base fighting stats. Older databases get balanced default values.
+  .then(() => addColumnIfMissing('character', 'health', 'INTEGER NOT NULL DEFAULT 120'))
+  .then(() => addColumnIfMissing('character', 'damage', 'INTEGER NOT NULL DEFAULT 30'))
+  .then(() => addColumnIfMissing('character', 'defence', 'INTEGER NOT NULL DEFAULT 5'))
+  .then(() => addColumnIfMissing('character', 'speed', 'INTEGER NOT NULL DEFAULT 150'))
+  .then(() => addColumnIfMissing('enemy_type', 'speed', 'INTEGER NOT NULL DEFAULT 70'))
+  .then((speedAdded) => speedAdded && rawRun(
+    // The speed column is new, so give the known enemies their own speed once.
+    "UPDATE enemy_type SET speed = CASE name WHEN 'Slime' THEN 65 " +
+    "WHEN 'Skeleton' THEN 85 WHEN 'Forest Guardian' THEN 55 ELSE speed END"
+  ))
+  .then(upgradePlaceholderCharacters)
   .then(() => rawRun(
     'UPDATE profile_character SET selected = 1 ' +
     'WHERE unlocked = 1 ' +
@@ -159,6 +195,7 @@ function getProfileField(profileID, field) {
 function getCharacters(profileID) {
   return all(
     'SELECT character.id, character.picture, character.name, ' +
+    'character.health, character.damage, character.defence, character.speed, ' +
     'profile_character.level, profile_character.unlocked, profile_character.selected, ' +
     'character.id * 100 AS unlock_cost, profile_character.level * 100 AS upgrade_cost ' +
     'FROM character ' +
@@ -175,6 +212,7 @@ function getProfileStages(profileID) {
     'profile_stage.unlocked AS stage_unlocked, profile_stage.completed AS stage_completed, ' +
     'enemy_type.id AS enemy_type_id, enemy_type.name AS enemy_name, ' +
     'enemy_type.picture, enemy_type.health, enemy_type.damage, enemy_type.defence, ' +
+    'enemy_type.speed, ' +
     'stage_enemy.amount ' +
     'FROM stage ' +
     'LEFT JOIN profile_stage ON profile_stage.stage_id = stage.id ' +
@@ -200,6 +238,7 @@ function getStages(stageID) {
     'SELECT stage.id AS stage_id, stage.stage_number, stage.name AS stage_name, ' +
     'enemy_type.id AS enemy_type_id, enemy_type.name AS enemy_name, ' +
     'enemy_type.picture, enemy_type.health, enemy_type.damage, enemy_type.defence, ' +
+    'enemy_type.speed, ' +
     'stage_enemy.amount ' +
     'FROM stage ' +
     'LEFT JOIN stage_enemy ON stage_enemy.stage_id = stage.id ' +

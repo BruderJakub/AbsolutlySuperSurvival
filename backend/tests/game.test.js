@@ -3,6 +3,7 @@ const { once } = require('node:events');
 const { after, before, test } = require('node:test');
 const { createDatabaseFixture } = require('../test-support/database-fixture');
 const {
+  characterStats,
   characterUnlockCost,
   characterUpgradeCost,
   stageClearReward
@@ -71,6 +72,13 @@ test('calculates game economy costs and rewards', () => {
   assert.throws(() => stageClearReward(-1, 1), /non-negative integer/);
 });
 
+test('scales character stats with level', () => {
+  const base = { health: 120, damage: 30, defence: 5, speed: 150 };
+  assert.deepEqual(characterStats(base, 1), base);
+  assert.deepEqual(characterStats(base, 3), { health: 144, damage: 36, defence: 6, speed: 150 });
+  assert.throws(() => characterStats(base, 0), /positive integer/);
+});
+
 test('lists profile, characters, and stage details through the API', async () => {
   const profile = await request('/profile/1');
   assert.equal(profile.status, 200);
@@ -80,6 +88,10 @@ test('lists profile, characters, and stage details through the API', async () =>
   assert.equal(characters.status, 200);
   assert.equal(characters.body.character[0].selected, 1);
   assert.equal(characters.body.character[1].unlock_cost, 200);
+  // The fixture has no stat columns, so the migration defaults are used.
+  assert.deepEqual(characters.body.character[0].stats,
+    { health: 120, damage: 30, defence: 5, speed: 150 });
+  assert.equal(characters.body.character[0].nextStats.health, 132);
 
   const stages = await request('/profile/1/stage');
   assert.equal(stages.status, 200);
@@ -89,6 +101,8 @@ test('lists profile, characters, and stage details through the API', async () =>
   const stage = await request('/stage/1');
   assert.equal(stage.status, 200);
   assert.equal(stage.body.enemies.reduce((count, enemy) => count + enemy.amount, 0), 3);
+  // The migration gives known enemies (like Slime) their own speed.
+  assert.equal(stage.body.enemies[0].speed, 65);
 });
 
 test('charges for unlocks and upgrades, and persists character selection', async () => {

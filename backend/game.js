@@ -34,6 +34,18 @@ function characterUpgradeCost(level) {
   return requirePositiveInteger(level, 'Level') * 100;
 }
 
+// Fighting stats grow with the character level: every level above 1 adds 10% of
+// the base health and damage, and every second level adds 1 defence.
+function characterStats(base, level) {
+  const levelsGained = requirePositiveInteger(level, 'Level') - 1;
+  return {
+    health: base.health + levelsGained * Math.max(1, Math.floor(base.health / 10)),
+    damage: base.damage + levelsGained * Math.max(1, Math.floor(base.damage / 10)),
+    defence: base.defence + Math.floor(levelsGained / 2),
+    speed: base.speed
+  };
+}
+
 function stageClearReward(kills, stageNumber) {
   return (requireNonNegativeInteger(kills, 'Kills') * 25) +
     (requirePositiveInteger(stageNumber, 'Stage number') * 50);
@@ -250,6 +262,7 @@ async function completeStage(database, stageID, profileID, kills) {
 
 module.exports = {
   GameError,
+  characterStats,
   characterUnlockCost,
   characterUpgradeCost,
   completeStage,

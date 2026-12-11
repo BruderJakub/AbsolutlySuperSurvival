@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fight - Absolutly Super Survival</title>
+    <link rel="stylesheet" href="../index.css">
+    <link rel="stylesheet" href="./fight.css">
+</head>
+<body>
+    <header class="topbar">
+        <nav class="topbar-nav" aria-label="Fight">
+            <a class="pixel-btn small danger" href="./game.html">Flee</a>
+            <button type="button" id="pause-button" class="pixel-btn small secondary">Pause</button>
+        </nav>
+        <span class="topbar-title" id="stage-title">Loading...</span>
+        <div class="topbar-stats">
+            <span class="stat"><span class="stat-label">WAVE</span> <span id="wave-text">-</span></span>
+            <span class="stat"><span class="stat-label">KILLS</span> <span id="kill-text">-</span></span>
+        </div>
+    </header>
+
+    <main class="arena-wrap">
+        <div class="arena" id="arena">
+            <canvas id="arena-canvas" width="960" height="600" aria-label="Fighting arena"></canvas>
+
+            <!-- Player info in the top left corner of the arena. -->
+            <div class="hud" id="hud" hidden>
+                <img id="hud-portrait" alt="">
+                <div class="hud-info">
+                    <div class="hud-name" id="hud-name"></div>
+                    <div class="health-bar" id="hud-health"><span></span></div>
+                    <div class="hud-hp" id="hud-hp"></div>
+                </div>
+            </div>
+
+            <!-- Start, pause, victory and defeat screens. -->
+            <div class="overlay" id="overlay">
+                <div class="panel overlay-panel" id="overlay-panel"></div>
+            </div>
+        </div>
+        <p class="controls">
+            Move: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / arrows &nbsp;·&nbsp;
+            Attack: <kbd>Space</kbd> / <kbd>J</kbd> / click &nbsp;·&nbsp;
+            Pause: <kbd>Esc</kbd>
+        </p>
+    </main>
+
+    <p id="status" class="toast" role="status" aria-live="polite"></p>
+
+    <script src="../common.js"></script>
+    <script src="./fight.js"></script>
+</body>
+</html>

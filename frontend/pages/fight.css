@@ -1,0 +1,153 @@
+/* Fight page. Shared styles are in ../index.css */
+
+.arena-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 16px;
+}
+
+/* The canvas keeps a 960x600 (16:10) shape and fits the window. */
+.arena {
+    position: relative;
+    width: min(100%, calc((100vh - var(--topbar-height) - 80px) * 1.6));
+    aspect-ratio: 16 / 10;
+    border: 4px solid var(--border);
+    box-shadow: 6px 6px 0 var(--border);
+}
+
+.arena canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: crosshair;
+}
+
+/* ---------- HUD ---------- */
+.hud {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px 6px 6px;
+    background: rgba(31, 31, 48, 0.9);
+    border: 3px solid var(--border);
+    pointer-events: none;
+}
+
+.hud[hidden] {
+    display: none;
+}
+
+.hud img {
+    width: 48px;
+    height: 48px;
+    background: var(--bg);
+    border: 3px solid var(--border);
+}
+
+.hud-info {
+    width: 180px;
+}
+
+.hud-name {
+    margin-bottom: 4px;
+    font-size: 13px;
+    color: var(--yellow);
+    text-transform: uppercase;
+}
+
+.hud-hp {
+    margin-top: 2px;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+/* ---------- Overlay screens ---------- */
+.overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.55);
+}
+
+.overlay[hidden] {
+    display: none;
+}
+
+.overlay-panel {
+    width: min(440px, calc(100% - 32px));
+    max-height: calc(100% - 32px);
+    overflow-y: auto;
+    text-align: center;
+}
+
+.overlay-panel h2 {
+    margin: 0 0 8px;
+    font-size: 24px;
+}
+
+.overlay-panel.victory h2 {
+    color: var(--green);
+}
+
+.overlay-panel.defeat h2 {
+    color: var(--red);
+}
+
+.overlay-sprites {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin: 12px 0;
+}
+
+.overlay-sprites img {
+    width: 64px;
+    height: 64px;
+}
+
+.overlay-panel .dialog-actions {
+    justify-content: center;
+}
+
+.overlay-panel .stat-list {
+    text-align: left;
+}
+
+.reward-list {
+    margin: 12px 0;
+    padding: 10px;
+    list-style: none;
+    background: var(--bg);
+    border: 3px solid var(--border);
+    font-size: 14px;
+}
+
+.reward-list li + li {
+    margin-top: 4px;
+}
+
+/* ---------- Controls hint ---------- */
+.controls {
+    margin: 14px 0 0;
+    color: var(--muted);
+    font-size: 12px;
+    text-align: center;
+}
+
+kbd {
+    display: inline-block;
+    min-width: 20px;
+    margin: 0 1px;
+    padding: 1px 5px;
+    background: var(--panel-light);
+    color: var(--text);
+    border: 2px solid var(--border);
+    box-shadow: 0 2px 0 var(--border);
+    font: inherit;
+}

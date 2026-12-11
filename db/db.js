@@ -42,7 +42,11 @@ db.serialize(() => {
         'CREATE TABLE IF NOT EXISTS character (' +
         'id INTEGER PRIMARY KEY AUTOINCREMENT, ' +
         'picture TEXT NOT NULL, ' +
-        'name TEXT NOT NULL' +
+        'name TEXT NOT NULL, ' +
+        'health INTEGER NOT NULL DEFAULT 120 CHECK (health > 0), ' +
+        'damage INTEGER NOT NULL DEFAULT 30 CHECK (damage > 0), ' +
+        'defence INTEGER NOT NULL DEFAULT 5 CHECK (defence >= 0), ' +
+        'speed INTEGER NOT NULL DEFAULT 150 CHECK (speed > 0)' +
         ')'
     );
 
@@ -81,7 +85,8 @@ db.serialize(() => {
         'picture TEXT NOT NULL, ' +
         'health INTEGER NOT NULL CHECK (health > 0), ' +
         'damage INTEGER NOT NULL CHECK (damage >= 0), ' +
-        'defence INTEGER NOT NULL CHECK (defence >= 0)' +
+        'defence INTEGER NOT NULL CHECK (defence >= 0), ' +
+        'speed INTEGER NOT NULL DEFAULT 70 CHECK (speed > 0)' +
         ')'
     );
 
@@ -134,13 +139,14 @@ db.serialize(() => {
 
     // CHARACTER
 
-    query = 'INSERT INTO character (picture, name) VALUES (?, ?)';
+    // picture = sprite folder in frontend/assets/characters
+    query = 'INSERT INTO character (picture, name, health, damage, defence, speed) VALUES (?, ?, ?, ?, ?, ?)';
 
     values = [
-        ['example', 'example'],
-        ['example2', 'example2'],
-        ['example3', 'example3'],
-        ['example4', 'example4']
+        ['Johnrod', 'John Rod', 120, 30, 5, 150],    // all-rounder
+        ['Kate', 'Kate Blade', 90, 38, 3, 185],      // fast striker
+        ['Bruno', 'Big Bruno', 200, 26, 12, 115],    // slow tank
+        ['Zip', 'Zip Zap', 80, 55, 2, 165]           // glass cannon
     ];
 
     values.forEach(value => {
@@ -172,12 +178,13 @@ db.serialize(() => {
 
     // ENEMY TYPES
 
-    query = 'INSERT INTO enemy_type (name, picture, health, damage, defence) VALUES (?, ?, ?, ?, ?)';
+    // picture = sprite folder in frontend/assets/enemies (".png" is ignored)
+    query = 'INSERT INTO enemy_type (name, picture, health, damage, defence, speed) VALUES (?, ?, ?, ?, ?, ?)';
 
     values = [
-        ['Slime', 'slime.png', 100, 20, 5],
-        ['Skeleton', 'skeleton.png', 150, 30, 10],
-        ['Forest Guardian', 'forest-guardian.png', 500, 60, 25]
+        ['Slime', 'slime.png', 100, 20, 5, 65],
+        ['Skeleton', 'skeleton.png', 150, 30, 10, 85],
+        ['Forest Guardian', 'forest-guardian.png', 500, 60, 25, 55]
     ];
 
     values.forEach(value => {
