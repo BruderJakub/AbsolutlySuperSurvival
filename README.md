@@ -41,6 +41,25 @@ stage's configured enemy count. The frontend still needs to call it after its
 combat loop finishes; a production multiplayer game would need server-owned
 battle sessions to verify individual kills.
 
+### Characters, enemies and fighting
+
+Characters have base `health`, `damage`, `defence` and `speed` in the
+`character` table; enemies have the same in `enemy_type`. `GET /character/:profileID`
+returns `stats` (at the current level) and `nextStats` (after one upgrade): each
+level adds 10% of the base health and damage, and every second level adds 1
+defence. When the server starts, older databases are upgraded automatically:
+the stat columns are added and the placeholder `example` characters become
+John Rod, Kate Blade, Big Bruno and Zip Zap, keeping levels and unlocks.
+Restart the server after pulling these changes so the upgrade runs.
+
+`frontend/pages/fight.html?stage=<id>` is the real-time fight: move with
+WASD/arrows, attack with Space/J/click, survive every wave. Damage taken is
+`damage × 100 / (100 + defence)`. Winning calls the stage completion endpoint.
+
+Sprites are 32×32 PNGs with 3 frames in `frontend/assets/characters/<picture>/`
+and `frontend/assets/enemies/<picture without .png>/`. The new ones are drawn by
+`node tools/generate-sprites.js` in the same outline style as John Rod.
+
 ### Tests
 
 Run the backend database and game API tests from the repository root with:

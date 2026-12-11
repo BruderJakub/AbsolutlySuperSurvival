@@ -3,43 +3,53 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Game Page</title>
+    <title>Absolutly Super Survival</title>
+    <link rel="stylesheet" href="../index.css">
+    <link rel="stylesheet" href="./game.css">
 </head>
 <body>
-    <header>
-        <nav>
-            <button type="button" onclick="window.location.href='../index.html'">Home</button>
-            <button type="button" onclick="window.location.href='./profile.html'">Change Profile</button>
-            <button type="button" onclick="window.location.href='./options.html'">Options</button>
+    <!-- Top bar: navigation on the left, profile stats on the right. -->
+    <header class="topbar">
+        <nav class="topbar-nav" aria-label="Main">
+            <a class="pixel-btn small" href="../index.html">Home</a>
+            <a class="pixel-btn small" href="./profile.html">Profile</a>
+            <a class="pixel-btn small" href="./options.html">Options</a>
         </nav>
-        <h1>Absolutly Super Survival</h1>
+        <span class="topbar-title">Absolutly Super Survival</span>
+        <div class="topbar-stats" aria-label="Profile stats">
+            <span class="stat hide-small" id="profileName" title="Profile">-</span>
+            <span class="stat" title="Profile level"><span class="stat-label">LV</span> <span id="profileLevel">-</span></span>
+            <span class="stat" title="Money"><span id="coinIcon" class="icon"></span> <span id="profileMoney">-</span></span>
+            <span class="stat" title="Save slot"><span class="stat-label">SLOT</span> <span id="profileSlot">-</span></span>
+        </div>
     </header>
-    <main>
-        <p id="status" role="status" aria-live="polite"></p>
-        <section aria-labelledby="profile-heading">
-            <h2 id="profile-heading">Profile</h2>
-            <p id="profileName"></p>
-            <p id="profileLevel"></p>
-            <p id="profileMoney"></p>
-            <p>Slot: <span id="profileSlot"></span></p>
-        </section>
-        <section aria-labelledby="characters-heading">
-            <h2 id="characters-heading">Characters</h2>
-            <div id="character-buttons"></div>
-        </section>
-        <section aria-labelledby="stages-heading">
-            <h2 id="stages-heading">Stages</h2>
-            <div id="stage-buttons"></div>
-        </section>
-        <section aria-labelledby="battle-heading">
-            <h2 id="battle-heading">Combat demo</h2>
-            <p>Choose a stage, then use the button to simulate defeating each mob.</p>
-            <div id="battle"></div>
-        </section>
+
+    <!-- Main area: stages drawn as a winding path. -->
+    <main class="map">
+        <div id="stage-map" class="stage-map" aria-label="Stages"></div>
     </main>
-    <footer>
-        <p>Game progress is saved to the selected profile.</p>
-    </footer>
+
+    <!-- Right side drawer with the current character. -->
+    <aside id="drawer" class="drawer" aria-label="Character">
+        <button type="button" id="drawer-toggle" class="drawer-tab" aria-expanded="false" aria-controls="drawer-panel">
+            <span id="drawer-tab-arrow">&#9664;</span>
+            <span class="drawer-tab-text">HERO</span>
+        </button>
+        <div id="drawer-panel" class="drawer-panel">
+            <h2 class="drawer-title">Character</h2>
+            <div id="current-character"></div>
+            <div id="character-list" class="character-list" hidden></div>
+        </div>
+    </aside>
+
+    <!-- Stage details before starting a fight. -->
+    <dialog id="stage-dialog" class="pixel-dialog">
+        <div id="stage-dialog-content"></div>
+    </dialog>
+
+    <p id="status" class="toast" role="status" aria-live="polite"></p>
+
+    <script src="../common.js"></script>
     <script src="./game.js"></script>
 </body>
 </html>

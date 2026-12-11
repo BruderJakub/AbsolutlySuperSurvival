@@ -3,49 +3,61 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+    <title>Options - Absolutly Super Survival</title>
+    <link rel="stylesheet" href="../index.css">
 </head>
 <body>
-    <header>
-        <nav>
-            <button id="backButton">Back</button>
+    <header class="topbar">
+        <nav class="topbar-nav">
+            <button type="button" class="pixel-btn small" id="backButton">Back</button>
         </nav>
+        <span class="topbar-title">Options</span>
     </header>
-    <h1>Options</h1>
-    <p>Here you can adjust the game settings.</p>
-    <form>
-        <label for="difficulty">Difficulty:</label>
-        <select id="difficulty" name="difficulty">
-            <option value="easy">Easy</option>
-            <option value="medium">Medium</option>
-            <option value="hard">Hard</option>
-        </select>
-        <br><br>
-        <label for="sound">Sound:</label>
-        <input type="checkbox" id="sound" name="sound" checked>
-        <br><br>
-        <button type="submit">Save Settings</button>
-        <br><br>
-        <select name="Stats Placement" id="stats-placement">
-            <option value="up">Volvo</option>
-            <option value="down">Saab</option>
-            <option value="right">Mercedes</option>
-            <option value="left">Audi</option>
-        </select>
-    </form>
+
+    <main class="page" style="width: min(480px, 100% - 32px);">
+        <form class="panel">
+            <h1 style="margin-top: 0; font-size: 22px;">Options</h1>
+            <p class="muted">Here you can adjust the game settings.</p>
+
+            <div class="form-row">
+                <label for="difficulty">Difficulty</label>
+                <select id="difficulty" name="difficulty">
+                    <option value="easy">Easy</option>
+                    <option value="medium">Medium</option>
+                    <option value="hard">Hard</option>
+                </select>
+            </div>
+
+            <div class="form-row">
+                <input type="checkbox" id="sound" name="sound" checked>
+                <label for="sound" style="display: inline; margin-left: 6px;">Sound</label>
+            </div>
+
+            <div class="form-row">
+                <label for="stats-placement">Stats placement</label>
+                <select name="Stats Placement" id="stats-placement">
+                    <option value="up">Volvo</option>
+                    <option value="down">Saab</option>
+                    <option value="right">Mercedes</option>
+                    <option value="left">Audi</option>
+                </select>
+            </div>
+
+            <button type="submit" class="pixel-btn full">Save Settings</button>
+        </form>
+    </main>
+
+    <script>
+        let backend;
+
+        if (localStorage.getItem("profile") === "NotSet") {
+            backend = "../index.html";
+        } else {
+            backend = "./game.html";
+        }
+        document.getElementById("backButton").onclick = () => {
+            window.location.href = backend;
+        };
+    </script>
 </body>
-<script>
-
-    let backend;
-
-    if (localStorage.getItem("profile") === "NotSet") {
-        backend = "../index.html";
-    } else {
-        backend = "./game.html";
-    }
-    document.getElementById("backButton").onclick = () => {
-        window.location.href = backend;
-    };
-
-</script>
 </html>

@@ -4,15 +4,86 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>Absolutly Super Survival</title>
+        <link rel="stylesheet" href="./index.css">
+        <style>
+            .title-screen {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 24px;
+                min-height: 100vh;
+                padding: 24px;
+                text-align: center;
+            }
+
+            .title-screen h1 {
+                margin: 0;
+                font-size: clamp(28px, 6vw, 56px);
+                line-height: 1.1;
+                text-shadow: 4px 4px 0 var(--border);
+            }
+
+            .heroes {
+                display: flex;
+                gap: 12px;
+            }
+
+            .heroes img {
+                width: 96px;
+                height: 96px;
+            }
+
+            .menu {
+                display: flex;
+                flex-direction: column;
+                gap: 12px;
+            }
+
+            /* Buttons drawn with the images in assets/buttons. */
+            .image-btn {
+                width: 192px;
+                height: 64px;
+                padding: 0;
+                border: none;
+                background: center / 100% 100% no-repeat;
+                image-rendering: pixelated;
+                cursor: pointer;
+                font-size: 0;
+            }
+
+            .image-btn:hover {
+                filter: brightness(1.15);
+            }
+
+            .play-btn { background-image: url("./assets/buttons/play_button.png"); }
+            .play-btn:active { background-image: url("./assets/buttons/play_button_pressed.png"); }
+            .options-btn { background-image: url("./assets/buttons/options_button.png"); }
+            .options-btn:active { background-image: url("./assets/buttons/options_button_pressed.png"); }
+            .exit-btn { background-image: url("./assets/buttons/exit_button.png"); }
+            .exit-btn:active { background-image: url("./assets/buttons/exit_button_pressed.png"); }
+        </style>
     </head>
     <body>
-        <h1>Absolutly Super Survival</h1>
-        <p>Welcome to the game!</p>
-        <button onclick="window.location.href='./pages/profile.html'">Play</button>
-        <button onclick="window.location.href='./pages/options.html'">Options</button>
-        <button onclick="javascript:window.close()">Exit</button>
+        <main class="title-screen">
+            <h1>Absolutly<br>Super Survival</h1>
+            <div class="heroes" id="heroes"></div>
+            <p class="muted">Welcome to the game!</p>
+            <nav class="menu" aria-label="Main menu">
+                <button class="image-btn play-btn" onclick="window.location.href='./pages/profile.html'">Play</button>
+                <button class="image-btn options-btn" onclick="window.location.href='./pages/options.html'">Options</button>
+                <button class="image-btn exit-btn" onclick="window.close()">Exit</button>
+            </nav>
+        </main>
+        <script src="./common.js"></script>
+        <script>
+            localStorage.setItem('profile', 'NotSet');
+
+            // Show every hero walking on the title screen.
+            const heroes = document.getElementById('heroes');
+            CHARACTER_SPRITES.forEach((folder) => {
+                heroes.appendChild(spriteImage(`/assets/characters/${folder}`, folder));
+            });
+        </script>
     </body>
-    <script>
-        window.onload = localStorage.setItem('profile', 'NotSet');
-    </script>
 </html>

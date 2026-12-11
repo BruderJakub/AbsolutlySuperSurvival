@@ -1,0 +1,352 @@
+/* Shared 8-bit style used by every page. Page-specific styles live next to each page. */
+
+/* ---------- Base ---------- */
+:root {
+    --bg: #12121c;
+    --bg-grid: #1a1a28;
+    --panel: #1f1f30;
+    --panel-light: #2a2a40;
+    --border: #000;
+    --text: #f2f2f2;
+    --muted: #8a8aa3;
+    --yellow: #f7d038;
+    --yellow-dark: #b8901a;
+    --green: #4ade80;
+    --green-dark: #1f8a4a;
+    --red: #e5484d;
+    --red-dark: #8f1f23;
+    --blue: #5b8def;
+    --locked: #4a4a5e;
+    --locked-dark: #2e2e3d;
+    --topbar-height: 52px;
+    --font: "Courier New", ui-monospace, monospace;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    margin: 0;
+    min-height: 100%;
+}
+
+body {
+    background-color: var(--bg);
+    background-image:
+        linear-gradient(var(--bg-grid) 2px, transparent 2px),
+        linear-gradient(90deg, var(--bg-grid) 2px, transparent 2px);
+    background-size: 32px 32px;
+    color: var(--text);
+    font-family: var(--font);
+    font-weight: bold;
+    overflow-x: hidden;
+}
+
+img,
+canvas,
+.pixel-art {
+    image-rendering: pixelated;
+}
+
+.icon {
+    display: inline-block;
+    vertical-align: middle;
+}
+
+.icon svg {
+    display: block;
+}
+
+h1,
+h2,
+h3 {
+    color: var(--yellow);
+    text-transform: uppercase;
+    text-shadow: 2px 2px 0 var(--border);
+}
+
+a {
+    color: var(--yellow);
+}
+
+.muted {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+:focus-visible {
+    outline: 3px dashed var(--yellow);
+    outline-offset: 3px;
+}
+
+/* ---------- Pixel buttons ---------- */
+.pixel-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border: 3px solid var(--border);
+    background: var(--yellow);
+    color: #1a1a1a;
+    font: inherit;
+    font-size: 14px;
+    text-transform: uppercase;
+    text-decoration: none;
+    cursor: pointer;
+    box-shadow: inset -3px -3px 0 var(--yellow-dark), 3px 3px 0 var(--border);
+}
+
+.pixel-btn:hover:not(:disabled) {
+    filter: brightness(1.1);
+}
+
+.pixel-btn:active:not(:disabled) {
+    transform: translate(2px, 2px);
+    box-shadow: inset -3px -3px 0 var(--yellow-dark), 1px 1px 0 var(--border);
+}
+
+.pixel-btn:disabled {
+    background: var(--locked);
+    color: var(--muted);
+    box-shadow: inset -3px -3px 0 var(--locked-dark), 3px 3px 0 var(--border);
+    cursor: not-allowed;
+}
+
+.pixel-btn.small {
+    padding: 4px 10px;
+    font-size: 12px;
+}
+
+.pixel-btn.secondary {
+    background: var(--panel-light);
+    color: var(--text);
+    box-shadow: inset -3px -3px 0 #15151f, 3px 3px 0 var(--border);
+}
+
+.pixel-btn.danger {
+    background: var(--red);
+    color: var(--text);
+    box-shadow: inset -3px -3px 0 var(--red-dark), 3px 3px 0 var(--border);
+}
+
+.pixel-btn.full {
+    width: 100%;
+}
+
+/* ---------- Panels ---------- */
+.panel {
+    padding: 20px;
+    background: var(--panel);
+    border: 4px solid var(--border);
+    box-shadow: 6px 6px 0 var(--border);
+}
+
+.page {
+    width: min(900px, 100% - 32px);
+    margin: 32px auto;
+}
+
+/* ---------- Forms ---------- */
+label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 13px;
+    color: var(--muted);
+    text-transform: uppercase;
+}
+
+select,
+input[type="text"] {
+    width: 100%;
+    padding: 8px 10px;
+    background: var(--bg);
+    color: var(--text);
+    border: 3px solid var(--border);
+    font: inherit;
+}
+
+input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--yellow);
+    vertical-align: middle;
+}
+
+.form-row {
+    margin-bottom: 18px;
+}
+
+/* ---------- Top bar ---------- */
+.topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    height: var(--topbar-height);
+    padding: 0 16px;
+    background: var(--panel);
+    border-bottom: 4px solid var(--border);
+    box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35);
+}
+
+.topbar-nav {
+    display: flex;
+    gap: 8px;
+}
+
+.topbar-title {
+    flex: 1;
+    text-align: center;
+    color: var(--yellow);
+    font-size: 16px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    text-shadow: 2px 2px 0 var(--border);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.topbar-stats {
+    display: flex;
+    gap: 8px;
+}
+
+.stat {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    background: var(--bg);
+    border: 3px solid var(--border);
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.stat-label {
+    color: var(--yellow);
+}
+
+/* ---------- Stat lists (characters and enemies) ---------- */
+.stat-list {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 6px 8px;
+    margin: 0 0 16px;
+    padding: 10px;
+    background: var(--bg);
+    border: 3px solid var(--border);
+    font-size: 13px;
+}
+
+.stat-list dt {
+    display: contents;
+    color: var(--muted);
+}
+
+.stat-list dd {
+    margin: 0;
+    text-align: right;
+}
+
+.stat-next {
+    color: var(--green);
+}
+
+/* ---------- Health bars ---------- */
+.health-bar {
+    position: relative;
+    height: 18px;
+    background: var(--red-dark);
+    border: 3px solid var(--border);
+}
+
+.health-bar span {
+    display: block;
+    height: 100%;
+    background: var(--green);
+    box-shadow: inset 0 -3px 0 var(--green-dark);
+    transition: width 0.15s steps(3);
+}
+
+.health-bar.low span {
+    background: var(--yellow);
+    box-shadow: inset 0 -3px 0 var(--yellow-dark);
+}
+
+/* ---------- Dialogs ---------- */
+.pixel-dialog {
+    width: min(460px, calc(100% - 32px));
+    padding: 20px;
+    background: var(--panel);
+    color: var(--text);
+    border: 4px solid var(--border);
+    box-shadow: 6px 6px 0 var(--border);
+    font-family: var(--font);
+    font-weight: bold;
+}
+
+.pixel-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.6);
+}
+
+.pixel-dialog h2 {
+    margin: 0 0 4px;
+    font-size: 18px;
+}
+
+.dialog-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+    margin-top: 16px;
+}
+
+/* ---------- Status toast ---------- */
+.toast {
+    position: fixed;
+    left: 50%;
+    bottom: 16px;
+    z-index: 50;
+    max-width: calc(100% - 32px);
+    margin: 0;
+    padding: 10px 16px;
+    background: var(--panel);
+    border: 3px solid var(--border);
+    box-shadow: 4px 4px 0 var(--border);
+    font-size: 14px;
+    transform: translate(-50%, 200%);
+    transition: transform 0.2s steps(4);
+}
+
+.toast.show {
+    transform: translate(-50%, 0);
+}
+
+/* ---------- Small screens ---------- */
+@media (max-width: 760px) {
+    .topbar-title {
+        display: none;
+    }
+
+    .topbar {
+        justify-content: space-between;
+        gap: 8px;
+        padding: 0 8px;
+    }
+
+    .stat {
+        padding: 2px 5px;
+        font-size: 11px;
+    }
+
+    .hide-small {
+        display: none !important;
+    }
+}

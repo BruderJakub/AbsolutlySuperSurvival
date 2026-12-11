@@ -3,42 +3,82 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+    <title>Choose Profile - Absolutly Super Survival</title>
+    <link rel="stylesheet" href="../index.css">
+    <style>
+        .profiles {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+            gap: 20px;
+        }
+
+        .profile-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            padding: 20px;
+            background: var(--panel);
+            color: var(--text);
+            border: 4px solid var(--border);
+            box-shadow: 6px 6px 0 var(--border);
+            font: inherit;
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+
+        .profile-card:hover {
+            transform: translateY(-4px);
+            border-color: var(--yellow);
+        }
+
+        .profile-card h2 {
+            margin: 0;
+            font-size: 18px;
+        }
+
+        .profile-card .slot {
+            color: var(--muted);
+            font-size: 12px;
+            text-transform: uppercase;
+        }
+
+        .profile-card .portrait {
+            width: 112px;
+            height: 112px;
+            padding: 8px;
+            background: var(--bg);
+            border: 3px solid var(--border);
+        }
+
+        .profile-card .portrait img {
+            width: 96px;
+            height: 96px;
+        }
+
+        .profile-card .stats {
+            display: flex;
+            gap: 8px;
+        }
+    </style>
 </head>
 <body>
-    <h1>Profile</h1>
-    <button onclick="window.location.href='../index.html'">Back to Home</button>
-    <p>This is your profile page.</p>
-    <!-- localStorage.setItem(); saves data to the browser's local storage, so it can be accessed later. -->
-    <button onclick="localStorage.setItem('profile', '1'); window.location.href='./game.html'">
-        <div>
-            <h2>Profile 1</h2>
-            <p>This is your profile 1.</p>
-            <!-- TODO: make the profile image dynamic based on the profile that is selected. -->
-            <img src="../assets/profile1.png" alt="Profile 1 Image" width="100" height="100">
-            <div id="profile-data-1"></div>
-            <div id="character-data-1"></div>
-        </div>
-    </button>
-    <button onclick="localStorage.setItem('profile', '2'); window.location.href='./game.html'">
-        <div>
-            <h2>Profile 2</h2>
-            <p>This is your profile 2.</p>
-            <img src="../assets/profile2.png" alt="Profile 2 Image" width="100" height="100">
-            <div id="profile-data-2"></div>
-            <div id="character-data-2"></div>
-        </div>
-    </button>
-    <button onclick="localStorage.setItem('profile', '3'); window.location.href='./game.html'">
-        <div>
-            <h2>Profile 3</h2>
-            <p>This is your profile 3.</p>
-            <img src="../assets/profile3.png" alt="Profile 3 Image" width="100" height="100">
-            <div id="profile-data-3"></div>
-            <div id="character-data-3"></div>
-        </div>
-    </button>
-</body>
+    <header class="topbar">
+        <nav class="topbar-nav">
+            <a class="pixel-btn small" href="../index.html">Back</a>
+        </nav>
+        <span class="topbar-title">Choose your profile</span>
+    </header>
 
-<script src="./profile_script.js"></script>
+    <main class="page">
+        <div class="profiles" id="profiles">
+            <p class="muted">Loading profiles...</p>
+        </div>
+    </main>
+
+    <p id="status" class="toast" role="status" aria-live="polite"></p>
+
+    <script src="../common.js"></script>
+    <script src="./profile_script.js"></script>
+</body>
 </html>
